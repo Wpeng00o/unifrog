@@ -23,6 +23,9 @@
 #define GB300_KEY_SHIFTER_CLK_PIN PINPAD_L26
 #define GB300_KEY_SHIFTER_D0_PIN PINPAD_L27
 #define GB300_KEY_SHIFTER_D1_PIN PINPAD_L25
+/* DY19 carries no RF chip, so the GB300 wireless chip-select pad is free for
+ * its extra RESET button. */
+#define DY19_RESET_PIN PINPAD_L29
 #define KEY_SHIFTER_BITS 16u
 #define INPUT_LOCAL_ZERO_PROBE_POLLS 128u
 #define INPUT_GB300_FALLBACK_PROBE_DIV 4u
@@ -78,6 +81,7 @@ extern unsigned long GPIOLCTRL;
 enum local_input_profile {
    LOCAL_INPUT_SF2000 = 0,
    LOCAL_INPUT_STOCK_BITS,
+   LOCAL_INPUT_DY19,
 };
 
 static const uint8_t stock_bit_for_button[UNIFROG_BUTTON_COUNT] = {
@@ -99,6 +103,24 @@ static const uint8_t gb300_stock_bit_for_shift[KEY_SHIFTER_BITS] = {
    15, 11, 10, 12, 13, 14, 0, 3, 4, 6, 7, 5, 1, 2, 8, 9,
 };
 
+/* Shift bit to normalized button mask; RESET is not on the shifter. */
+static const uint32_t dy19_mask_for_shift[KEY_SHIFTER_BITS] = {
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_Y),      /* bit  0: 0x0001 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_X),      /* bit  1: 0x0002 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_L),      /* bit  2: 0x0004 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_A),      /* bit  3: 0x0008 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_R),      /* bit  4: 0x0010 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_B),      /* bit  5: 0x0020 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_SELECT), /* bit  6: 0x0040 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_START),  /* bit  7: 0x0080 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_UP),     /* bit  8: 0x0100 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_DOWN),   /* bit  9: 0x0200 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_LEFT),   /* bit 10: 0x0400 */
+   UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_RIGHT),  /* bit 11: 0x0800 */
+   0u,                                         /* bit 12: unused */
+   0u, 0u, 0u,                                 /* bits 13-15: unused */
+};
+
 static uint32_t buttons_from_state(void)
 {
    uint32_t mask = 0;
@@ -112,12 +134,19 @@ static uint32_t buttons_from_state(void)
 
 static const char *local_input_profile_name(int profile)
 {
-   return profile == LOCAL_INPUT_STOCK_BITS ? "stock_bits" : "sf2000";
+   if (profile == LOCAL_INPUT_STOCK_BITS)
+      return "stock_bits";
+   if (profile == LOCAL_INPUT_DY19)
+      return "dy19";
+   return "sf2000";
 }
 
-static int lcd_default_input_profile(void)
+/* Keypad wiring follows the board identity, not the panel. */
+static int default_input_profile(void)
 {
-   if (unifrog_device_board() == UNIFROG_DEVICE_BOARD_GB300)
+   if (unifrog_device_uses_dy19_quirks())
+      return LOCAL_INPUT_DY19;
+   if (unifrog_device_uses_gb300_quirks())
       return LOCAL_INPUT_STOCK_BITS;
    return LOCAL_INPUT_SF2000;
 }
@@ -127,8 +156,11 @@ static void set_local_input_profile(int profile, const char *reason,
 {
    if (profile != local_input_profile) {
       local_input_profile = profile;
-      unifrog_device_note_input_profile(profile == LOCAL_INPUT_STOCK_BITS,
-         reason);
+      /* The DY19 profile comes from the fastboot marker, so recording it back
+       * as an input observation would only echo it. */
+      if (profile != LOCAL_INPUT_DY19)
+         unifrog_device_note_input_profile(profile == LOCAL_INPUT_STOCK_BITS,
+            reason);
       unifrog_log("unifrog input local_profile=%s board=%s panel=%s lcd_id=0x%06lx reason=%s raw=0x%08lx norm=0x%08lx\n",
          local_input_profile_name(profile),
          unifrog_device_board_name(unifrog_device_board()),
@@ -141,7 +173,7 @@ static void set_local_input_profile(int profile, const char *reason,
 static int detect_local_input_profile(void)
 {
    if (local_input_profile < 0)
-      set_local_input_profile(lcd_default_input_profile(), "lcd", 0, 0);
+      set_local_input_profile(default_input_profile(), "board", 0, 0);
 
    return local_input_profile;
 }
@@ -155,10 +187,9 @@ static uint8_t pinmux_l_byte(pinpad_e pin)
 
 void unifrog_input_log_local_bus_state(const char *tag)
 {
-   unifrog_log("unifrog input local_bus tag=%s profile=%s raw=0x%08lx local=0x%08lx gpl0c=0x%08lx gpl10=0x%08lx gpl14=0x%08lx pmL23=%02x pmL24=%02x pmL25=%02x pmL26=%02x pmL27=%02x pmL28=%02x pmL29=%02x in23=%d in24=%d in25=%d in26=%d in27=%d\n",
+   unifrog_log("unifrog input local_bus tag=%s profile=%s raw=0x%08lx local=0x%08lx gpl0c=0x%08lx gpl10=0x%08lx gpl14=0x%08lx pmL23=%02x pmL24=%02x pmL25=%02x pmL26=%02x pmL27=%02x pmL28=%02x pmL29=%02x in23=%d in24=%d in25=%d in26=%d in27=%d in28=%d in29=%d\n",
       tag ? tag : "",
-      detect_local_input_profile() == LOCAL_INPUT_STOCK_BITS ?
-         "stock_bits" : "sf2000",
+      local_input_profile_name(detect_local_input_profile()),
       (unsigned long)local_raw,
       (unsigned long)local_buttons,
       (unsigned long)REG32_READ((uint32_t)&GPIOLCTRL + 0x0c),
@@ -175,12 +206,22 @@ void unifrog_input_log_local_bus_state(const char *tag)
       gpio_get_input(PINPAD_L24),
       gpio_get_input(PINPAD_L25),
       gpio_get_input(PINPAD_L26),
-      gpio_get_input(PINPAD_L27));
+      gpio_get_input(PINPAD_L27),
+      gpio_get_input(PINPAD_L28),
+      gpio_get_input(PINPAD_L29));
 }
 
 static uint32_t normalize_local_raw_for_profile(uint32_t raw, int profile)
 {
    uint32_t normalized = 0;
+
+   if (profile == LOCAL_INPUT_DY19) {
+      for (unsigned i = 0; i < KEY_SHIFTER_BITS; i++) {
+         if (raw & (1u << i))
+            normalized |= dy19_mask_for_shift[i];
+      }
+      return normalized & INPUT_VALID_BUTTON_MASK;
+   }
 
    if (profile != LOCAL_INPUT_STOCK_BITS)
       return raw & INPUT_VALID_BUTTON_MASK;
@@ -203,6 +244,17 @@ void unifrog_input_restore_local_bus(void)
       gpio_set_output(GB300_KEY_SHIFTER_CLK_PIN, 1);
       gpio_configure(GB300_KEY_SHIFTER_D0_PIN, GPIO_DIR_INPUT);
       gpio_configure(GB300_KEY_SHIFTER_D1_PIN, GPIO_DIR_INPUT);
+      return;
+   }
+
+   if (detect_local_input_profile() == LOCAL_INPUT_DY19) {
+      pinmux_configure(PINPAD_L24, PINMUX_L24_GPIO);
+      pinmux_configure(PINPAD_L25, PINMUX_L25_GPIO);
+      gpio_configure(PINPAD_L24, GPIO_DIR_OUTPUT);
+      gpio_set_output(PINPAD_L24, 1);
+      gpio_configure(PINPAD_L25, GPIO_DIR_INPUT);
+      pinmux_configure(DY19_RESET_PIN, PINMUX_L29_GPIO);
+      gpio_configure(DY19_RESET_PIN, GPIO_DIR_INPUT);
       return;
    }
 
@@ -279,6 +331,45 @@ static uint32_t scan_sf2000_local_raw(void)
    }
 
    return raw_mask;
+}
+
+static uint32_t scan_dy19_local_raw(void)
+{
+   uint32_t raw_mask = 0;
+
+   /* Same load phase as the SF2000 shifter, but 16 bits clocked on L24. */
+   pinmux_configure(PINPAD_L24, PINMUX_L24_GPIO);
+   pinmux_configure(PINPAD_L25, PINMUX_L25_GPIO);
+   gpio_configure(PINPAD_L24, GPIO_DIR_OUTPUT);
+   gpio_set_output(PINPAD_L24, 1);
+   gpio_configure(PINPAD_L25, GPIO_DIR_OUTPUT);
+   gpio_set_output(PINPAD_L25, 0);
+   unifrog_perf_delay_us(KEY_SHIFTER_LOAD_US);
+   gpio_configure(PINPAD_L25, GPIO_DIR_INPUT);
+   unifrog_perf_delay_us(KEY_SHIFTER_SETTLE_US);
+
+   for (unsigned i = 0; i < KEY_SHIFTER_BITS; i++) {
+      int raw = 1 ^ gpio_get_input(PINPAD_L25);
+
+      if (raw)
+         raw_mask |= 1u << i;
+
+      gpio_set_output(PINPAD_L24, 0);
+      unifrog_perf_delay_us(KEY_SHIFTER_CLOCK_LOW_US);
+      gpio_set_output(PINPAD_L24, 1);
+      unifrog_perf_delay_us(KEY_SHIFTER_CLOCK_HIGH_US);
+   }
+
+   return raw_mask;
+}
+
+/* Stock firmware maps the active-low RESET button to holding SELECT+START. */
+static uint32_t dy19_reset_buttons(void)
+{
+   if (gpio_get_input(DY19_RESET_PIN))
+      return 0;
+   return UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_SELECT) |
+      UNIFROG_BUTTON_MASK(UNIFROG_BUTTON_START);
 }
 
 static unsigned input_popcount(uint32_t mask)
@@ -446,6 +537,14 @@ static uint32_t scan_local_buttons(int update_debounce,
       if (!normalized_mask || raw_mask == 0xffffu ||
           raw_mask == 0xffffffffu)
          (void)probe_sf2000_input_fallback(&raw_mask, &normalized_mask);
+
+   } else if (detect_local_input_profile() == LOCAL_INPUT_DY19) {
+      raw_mask = scan_dy19_local_raw();
+      normalized_mask = normalize_local_raw_for_profile(raw_mask,
+         LOCAL_INPUT_DY19);
+      /* RESET is a plain front-panel button, not part of the shifter scan. */
+      normalized_mask |= dy19_reset_buttons();
+
    } else {
       raw_mask = scan_sf2000_local_raw();
       normalized_mask = normalize_local_raw_for_profile(raw_mask,

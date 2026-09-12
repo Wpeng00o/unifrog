@@ -294,7 +294,7 @@ RUNTIME_SETTINGS_LINES := \
 	'artwork_box_templates=unifrog_data/artwork/{system}/box/{name}.png|MUOS/info/catalogue/{system}/box/{name}.png|muos/info/catalogue/{system}/box/{name}.png' \
 	'artwork_preview_templates=unifrog_data/artwork/{system}/preview/{name}.png|MUOS/info/catalogue/{system}/preview/{name}.png|muos/info/catalogue/{system}/preview/{name}.png' \
 	'artwork_text_templates=unifrog_data/artwork/{system}/text/{name}.txt|MUOS/info/catalogue/{system}/text/{name}.txt|muos/info/catalogue/{system}/text/{name}.txt' \
-	'\# device_board: auto, sf2000, gb300. Use sf2000 for an SF2000 with a GB300 replacement screen.' \
+	'\# device_board: auto, sf2000, gb300, or dy19. Use sf2000 for an SF2000 with a GB300 replacement screen.' \
 	'device_board=$(UNIFROG_DEFAULT_DEVICE_BOARD)' \
 	'\# Storage profiles are runtime settings. The build boots with wide25.' \
 	'\# Profiles: auto, boot, safe, wide1, wide2, wide4, wide8, wide10,' \

@@ -9,6 +9,7 @@ enum unifrog_device_board {
    UNIFROG_DEVICE_BOARD_AUTO = 0,
    UNIFROG_DEVICE_BOARD_SF2000,
    UNIFROG_DEVICE_BOARD_GB300,
+   UNIFROG_DEVICE_BOARD_DY19,
 };
 
 enum unifrog_device_panel {
@@ -29,6 +30,7 @@ enum unifrog_device_board unifrog_device_board(void);
 const char *unifrog_device_board_name(enum unifrog_device_board board);
 const char *unifrog_device_variant_name(void);
 int unifrog_device_uses_gb300_quirks(void);
+int unifrog_device_uses_dy19_quirks(void);
 
 #ifdef __cplusplus
 }

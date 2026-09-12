@@ -161,7 +161,9 @@ void frontend_change_config(struct frontend_state *fe, int dir)
       if (levels[index] >= 0)
          (void)unifrog_backlight_set((unsigned)levels[index]);
    } else if (strcmp(item->path, "device_board") == 0) {
-      static const char *const boards[] = { "auto", "sf2000", "gb300" };
+      static const char *const boards[] = {
+         "auto", "sf2000", "gb300", "dy19",
+      };
       unsigned index = 0;
 
       for (unsigned i = 0; i < ARRAY_SIZE(boards); i++) {

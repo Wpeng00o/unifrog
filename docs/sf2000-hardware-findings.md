@@ -232,6 +232,29 @@ The B210 files are not guaranteed to match the retail SF2000 PCB exactly. Treat 
   - `0x2000`: Y
   - `0x1000`: R
 - The HCRTOS implementation now initializes the RF IC through the confirmed stock-compatible sequence, polls packets, exposes reusable per-port and combined button state helpers, logs P1/P2 transitions, and ORs both wireless ports into the UniFrog menu button state.
+- On the measured DY19 unit, `L29`, the pad GB300 uses as the RF chip-select,
+  is wired to an extra `RESET` button instead, so the pad cannot drive chip
+  select there. No RF IC has been confirmed on this unit.
+
+### Local Keypad and RESET
+
+- DY19 uses a third local keypad wiring: a 16-bit shift register with `L24` as
+  clock and `L25` as data, active low. Load by driving `L25` low, then switching
+  `L25` to input and clocking `L24` 16 times. Because the bus is not the SF2000
+  `L23`/`L24` keypad, the shared-bus restore rules in
+  `docs/WIRELESS_STATUS.md` do not describe this profile.
+- Measured bit map (`dy19_mask_for_shift[]`), confirmed on device over two
+  full button rounds:
+
+| Shift bit | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12-15 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Button | Y | X | L | A | R | B | SELECT | START | UP | DOWN | LEFT | RIGHT | unused |
+
+- Y is also wired directly to `L25`, so it shows up as data-line activity while
+  pressed. The shifter scan still decodes it into that single bit.
+- `RESET` is a separate front-panel button on `L29`, active low. Stock firmware
+  treats it as `SELECT+START`, the quick-menu combo. `L29` is the pad GB300 uses
+  as the wireless RF chip-select, but on this unit it is a button input.
 
 ### Audio
 
@@ -255,6 +278,8 @@ The B210 files are not guaranteed to match the retail SF2000 PCB exactly. Treat 
   has a non-saturated/zero GB300 keypad-bus scan plus GPIO L27 high and R07
   low. UniFrog consumes that retained board marker first, then combines it with
   the later LCD panel ID to distinguish normal and screen-swapped devices.
+- DY19 uses the same amplifier gate and audio route as the SF2000. Confirmed
+  on device for libretro, video, and the speaker diagnostics.
 - RF controller polling can temporarily reconfigure GPIO-L pins. When audio is
   enabled, UniFrog reasserts the selected amp gate after RF polling so GB300
   L15 audio is not lost when the wireless code restores its bus state.
