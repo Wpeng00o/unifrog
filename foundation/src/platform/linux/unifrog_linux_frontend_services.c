@@ -56,7 +56,7 @@ int unifrog_device_set_board_override(const char *name)
    if (!name || !name[0] || strlen(name) >= sizeof(linux_board_override))
       return -EINVAL;
    if (strcmp(name, "auto") != 0 && strcmp(name, "sf2000") != 0 &&
-       strcmp(name, "gb300") != 0)
+       strcmp(name, "gb300") != 0 && strcmp(name, "dy19") != 0)
       return -EINVAL;
    snprintf(linux_board_override, sizeof(linux_board_override), "%s", name);
    return 0;
@@ -95,13 +95,16 @@ enum unifrog_device_board unifrog_device_board(void)
    return strcmp(linux_board_override, "sf2000") == 0 ?
       UNIFROG_DEVICE_BOARD_SF2000 :
       strcmp(linux_board_override, "gb300") == 0 ?
-      UNIFROG_DEVICE_BOARD_GB300 : UNIFROG_DEVICE_BOARD_AUTO;
+      UNIFROG_DEVICE_BOARD_GB300 :
+      strcmp(linux_board_override, "dy19") == 0 ?
+      UNIFROG_DEVICE_BOARD_DY19 : UNIFROG_DEVICE_BOARD_AUTO;
 }
 
 const char *unifrog_device_board_name(enum unifrog_device_board board)
 {
    return board == UNIFROG_DEVICE_BOARD_SF2000 ? "sf2000" :
-      board == UNIFROG_DEVICE_BOARD_GB300 ? "gb300" : "auto";
+      board == UNIFROG_DEVICE_BOARD_GB300 ? "gb300" :
+      board == UNIFROG_DEVICE_BOARD_DY19 ? "dy19" : "auto";
 }
 
 const char *unifrog_device_variant_name(void)
@@ -112,6 +115,11 @@ const char *unifrog_device_variant_name(void)
 int unifrog_device_uses_gb300_quirks(void)
 {
    return unifrog_device_board() == UNIFROG_DEVICE_BOARD_GB300;
+}
+
+int unifrog_device_uses_dy19_quirks(void)
+{
+   return unifrog_device_board() == UNIFROG_DEVICE_BOARD_DY19;
 }
 
 int unifrog_storage_fast_probe_run(unifrog_storage_probe_progress_cb progress,

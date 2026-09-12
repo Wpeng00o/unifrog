@@ -684,7 +684,7 @@ int save_settings(struct frontend_state *fe)
       fe->artwork_preview_templates);
    fprintf(file, "artwork_text_templates=%s\n", fe->artwork_text_templates);
    fprintf(file, "\n# Hardware selection and SD-card behavior.\n"
-      "# device_board: auto, sf2000, or gb300.\n"
+      "# device_board: auto, sf2000, gb300, or dy19.\n"
       "# Storage profiles are runtime settings; the build boots with wide25.\n"
       "# Profiles: auto, boot, safe, wide1, wide2, wide4, wide8,\n"
       "# wide10, wide12, wide14, wide16, wide18, wide20, wide22, wide24,\n"

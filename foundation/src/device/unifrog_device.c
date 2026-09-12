@@ -11,6 +11,10 @@
 #define LCD_ID_GB300 0x009306ul
 #define LCD_ID_DY14 0x009307ul
 
+/* DY19 idle-state marks: GB300 keypad-bus/L27 with R07 high (measured 0x32). */
+#define DY19_BOARD_MARKS (FASTBOOT_BOARD_MARK_GB300_BUS_ZERO | \
+   FASTBOOT_BOARD_MARK_L27_HIGH | FASTBOOT_BOARD_MARK_R07_HIGH)
+
 extern unsigned long sf2000_lcd_panel_id(void) __attribute__((weak));
 
 static enum unifrog_device_board board_override =
@@ -57,12 +61,15 @@ static enum unifrog_device_board panel_board_hint(void)
       UNIFROG_DEVICE_BOARD_GB300 : UNIFROG_DEVICE_BOARD_SF2000;
 }
 
-static enum unifrog_device_board board_from_fastboot(uint32_t board)
+static enum unifrog_device_board board_from_fastboot(uint32_t board,
+   uint32_t marks)
 {
    switch (board) {
    case FASTBOOT_DEVICE_BOARD_SF2000:
       return UNIFROG_DEVICE_BOARD_SF2000;
    case FASTBOOT_DEVICE_BOARD_GB300:
+      if ((marks & DY19_BOARD_MARKS) == DY19_BOARD_MARKS)
+         return UNIFROG_DEVICE_BOARD_DY19;
       return UNIFROG_DEVICE_BOARD_GB300;
    default:
       return UNIFROG_DEVICE_BOARD_AUTO;
@@ -76,6 +83,8 @@ const char *unifrog_device_board_name(enum unifrog_device_board board)
       return "sf2000";
    case UNIFROG_DEVICE_BOARD_GB300:
       return "gb300";
+   case UNIFROG_DEVICE_BOARD_DY19:
+      return "dy19";
    default:
       return "auto";
    }
@@ -86,6 +95,8 @@ const char *unifrog_device_variant_name(void)
    enum unifrog_device_board board = unifrog_device_board();
    enum unifrog_device_panel panel = unifrog_device_panel();
 
+   if (board == UNIFROG_DEVICE_BOARD_DY19)
+      return "dy19";
    if (board == UNIFROG_DEVICE_BOARD_SF2000 &&
        panel == UNIFROG_DEVICE_PANEL_GB300)
       return "sf2000-gb300-screen";
@@ -112,7 +123,7 @@ static void check_boot_board(void)
    if (!unifrog_boot_trace_fastboot_board(&fastboot_board, &marks, &scores))
       return;
 
-   boot_board = board_from_fastboot(fastboot_board);
+   boot_board = board_from_fastboot(fastboot_board, marks);
    boot_board_marks = marks;
    boot_board_scores = scores;
    if (boot_board == UNIFROG_DEVICE_BOARD_AUTO)
@@ -141,6 +152,8 @@ static enum unifrog_device_board parse_board_name(const char *name)
        strcasecmp(name, "gb300-sf2000-screen") == 0 ||
        strcasecmp(name, "gb300_sf2000_screen") == 0)
       return UNIFROG_DEVICE_BOARD_GB300;
+   if (strcasecmp(name, "dy19") == 0)
+      return UNIFROG_DEVICE_BOARD_DY19;
    return UNIFROG_DEVICE_BOARD_AUTO;
 }
 
@@ -201,4 +214,9 @@ enum unifrog_device_board unifrog_device_board(void)
 int unifrog_device_uses_gb300_quirks(void)
 {
    return unifrog_device_board() == UNIFROG_DEVICE_BOARD_GB300;
+}
+
+int unifrog_device_uses_dy19_quirks(void)
+{
+   return unifrog_device_board() == UNIFROG_DEVICE_BOARD_DY19;
 }
