@@ -91,6 +91,12 @@ JP lacks were transplanted as decomposed outlines from DejaVu Sans
 redistributable under the SIL Open Font License 1.1 alongside the existing
 notice.
 
+The Korean glyphs are the KS X 1001 syllable set rather than the full Hangul
+block, for the Korean interface strings and common Korean filenames. Those that
+Noto Sans JP lacks were transplanted as decomposed outlines from Noto Sans KR,
+which is distributed under the SIL Open Font License 1.1. Their inclusion keeps
+the whole font redistributable under that license.
+
 FrogUI packages GamePocket (SIL Open Font License 1.1) and Monogram (CC0) in
 `/unifrog_data/frogui/fonts`; their complete notices are installed beside them.
 
